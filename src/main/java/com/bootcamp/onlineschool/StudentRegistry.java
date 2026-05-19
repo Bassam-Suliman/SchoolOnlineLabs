@@ -32,7 +32,7 @@ public class StudentRegistry {
             throw new IllegalArgumentException("Invalid email format");
         }
         students.add(student);
-        studentMap.put(student.getStudentId(), student);
+        studentMap.put(student.getId(), student);
     }
     
     /**
@@ -62,6 +62,16 @@ public class StudentRegistry {
                 .filter(s -> s.getName().toLowerCase().contains(name.toLowerCase()))
                 .collect(Collectors.toList());
     }
+
+    /**
+     * Find student by email
+     */
+    public Student findStudentByEmail(String email) {
+        return students.stream()
+                .filter(s -> s.getEmail().equalsIgnoreCase(email))
+                .findFirst()
+                .orElse(null);
+    }
     
     /**
      * Get all students sorted by name
@@ -87,6 +97,24 @@ public class StudentRegistry {
     public List<Student> getStudentsWithHighGpa(double threshold) {
         return students.stream()
                 .filter(s -> s.getGpa() >= threshold)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get students within GPA range
+    */
+   public List<Student> findStudentsByGpaRange(double min, double max) {
+       return students.stream()
+       .filter(s -> s.getGpa() >= min && s.getGpa() <= max)
+       .collect(Collectors.toList());
+    }
+    
+    /**
+     * Get all students sorted by custom comparator
+     */
+    public List<Student> getAllStudentsSorted(Comparator<Student> comparator) {
+        return students.stream()
+                .sorted(comparator)
                 .collect(Collectors.toList());
     }
     
@@ -120,7 +148,47 @@ public class StudentRegistry {
                 .average()
                 .orElse(0.0);
     }
-    
+
+
+    /**
+     * Get GPA distribution for grade categories (A, B, C, D, F)
+     */
+    public Map<String, Integer> getGpaDistribution() {
+        return students.stream()
+                .collect(Collectors.groupingBy(
+                        s -> {
+                            if (s.getGpa() >= 3.7) return "A";
+                            else if (s.getGpa() >= 2.7) return "B";
+                            else if (s.getGpa() >= 1.7) return "C";
+                            else if (s.getGpa() >= 1.0) return "D";
+                            else return "F";
+                        },
+                        Collectors.reducing(0, e -> 1, Integer::sum)
+                ));
+    }
+
+    /**
+     * Get top N students by GPA
+     */
+    public List<Student> getTopStudents(int n) {
+        if (n < 0) {
+            throw new IllegalArgumentException("N must be non-negative");
+        }
+        return students.stream()
+                .sorted(Comparator.comparingDouble(Student::getGpa).reversed())
+                .limit(n)
+                .collect(Collectors.toList());
+    }
+
+    public List<Student> getStudentsByGpaPercintile(double percentile) {
+        if (percentile < 0 || percentile > 100) {
+            throw new IllegalArgumentException("Percentile must be between 0 and 100");
+        }
+        int index = (int) Math.ceil((percentile / 100) * students.size()) - 1;
+        List<Student> sortedStudents = getAllStudentsSortedByGpa();
+        return sortedStudents.subList(0, index + 1);
+    }
+
     /**
      * Clear all students
      */
